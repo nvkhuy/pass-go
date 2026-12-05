@@ -29,5 +29,7 @@ This log records every notable decision and any departure from `BUILD_PLAN.md`.
 - **Distroless Self-Healthcheck**: Because `gcr.io/distroless/static-debian12:nonroot` intentionally omits `curl` and `wget`, `pass-go-server` accepts `--healthcheck`, performing a lightweight loopback HTTP `GET /healthz` probe so Docker `HEALTHCHECK` works natively inside distroless with zero extra image weight.
 
 - **Local Environment Boundaries (Docker daemon, real phones, live VPS)**:
-  - Docker CLI is installed locally, but the Docker Desktop daemon is not running on this workstation; the multi-stage `deploy/Dockerfile` and `deploy/docker-compose.yml` are fully configured and CI builds + smoke-tests them on every push/tag.
+  - Docker CLI is installed locally, but the Docker Desktop daemon is not running on this workstation; the multi-stage `deploy/Dockerfile` and `deploy/docker-compose.yml` are ready to build locally or on a VPS.
   - Physical iPhone/Android hardware playtesting and live VPS deployment (`docs/DEPLOY.md`) require owner devices, domain name, and VPS credentials; mobile viewport emulation (iPhone portrait forced-landscape + Pixel landscape) is verified automatically via Playwright.
+
+- **No GitHub Actions CI**: Removed `.github/workflows/ci.yml` per owner request to avoid CI pipeline costs. Run `make check`, `make test-e2e`, `make coverage`, and `make docker` locally instead.
