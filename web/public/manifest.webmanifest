@@ -1,0 +1,17 @@
+{
+  "name": "Pass Go — Veridian Bay",
+  "short_name": "Pass Go",
+  "description": "3D browser property-trading game with offline bots and real-time multiplayer.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1320",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

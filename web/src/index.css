@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  width: 100dvw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: #0b1320;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+canvas {
+  touch-action: none;
+}

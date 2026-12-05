@@ -1,0 +1,579 @@
+{
+  "actions": [
+    [
+      0,
+      {
+        "type": "ROLL_DICE"
+      }
+    ],
+    [
+      0,
+      {
+        "type": "END_TURN"
+      }
+    ],
+    [
+      1,
+      {
+        "type": "ROLL_DICE"
+      }
+    ],
+    [
+      1,
+      {
+        "type": "DECLINE"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 1,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 2,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 3,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 4,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 5,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 6,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 7,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 8,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 9,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 10,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 11,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 12,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 13,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 14,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 15,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 16,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 17,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 18,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 19,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 20,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 21,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 22,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 23,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 24,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 25,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 26,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 27,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 28,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 29,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 30,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 31,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 32,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 33,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 34,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 35,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 36,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 37,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 38,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 39,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 40,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 41,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 42,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 43,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 44,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 45,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 46,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 47,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 48,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 49,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 50,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "type": "PASS_AUCTION"
+      }
+    ],
+    [
+      1,
+      {
+        "type": "PASS_AUCTION"
+      }
+    ],
+    [
+      1,
+      {
+        "type": "END_TURN"
+      }
+    ],
+    [
+      2,
+      {
+        "type": "ROLL_DICE"
+      }
+    ],
+    [
+      2,
+      {
+        "type": "BUY"
+      }
+    ],
+    [
+      2,
+      {
+        "type": "END_TURN"
+      }
+    ],
+    [
+      0,
+      {
+        "type": "ROLL_DICE"
+      }
+    ],
+    [
+      0,
+      {
+        "type": "BUY"
+      }
+    ],
+    [
+      0,
+      {
+        "type": "END_TURN"
+      }
+    ],
+    [
+      1,
+      {
+        "type": "ROLL_DICE"
+      }
+    ],
+    [
+      1,
+      {
+        "type": "END_TURN"
+      }
+    ],
+    [
+      2,
+      {
+        "type": "ROLL_DICE"
+      }
+    ],
+    [
+      2,
+      {
+        "type": "DECLINE"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 1,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 2,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 3,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 4,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 5,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 6,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 7,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 8,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 9,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 10,
+        "type": "BID"
+      }
+    ],
+    [
+      0,
+      {
+        "amount": 11,
+        "type": "BID"
+      }
+    ],
+    [
+      1,
+      {
+        "amount": 12,
+        "type": "BID"
+      }
+    ],
+    [
+      2,
+      {
+        "amount": 13,
+        "type": "BID"
+      }
+    ]
+  ],
+  "config": {
+    "auctionTimerSecs": 10,
+    "auctionsEnabled": true,
+    "doubleGoOnLand": false,
+    "evenBuild": true,
+    "freeParkingJackpot": false,
+    "gameLimitMins": null,
+    "noRentInJail": false,
+    "startingCash": 1500,
+    "turnLimit": null,
+    "turnTimerSecs": 60
+  },
+  "expectedHash": "88f1e9f1774b9d46",
+  "expectedVersion": 80,
+  "players": [
+    {
+      "character": "pip",
+      "isBot": false,
+      "name": "Alice"
+    },
+    {
+      "character": "mochi",
+      "isBot": false,
+      "name": "Bob"
+    },
+    {
+      "character": "bram",
+      "isBot": false,
+      "name": "Cara"
+    }
+  ],
+  "seed": 20261205
+}

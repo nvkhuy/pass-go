@@ -1,0 +1,19 @@
+[package]
+name = "pass-go-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["ts"]
+ts = ["dep:ts-rs", "pass-go-engine/ts", "pass-go-bots/ts"]
+
+[dependencies]
+pass-go-engine = { path = "../engine", default-features = false }
+pass-go-bots = { path = "../bots", default-features = false }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ts-rs = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
