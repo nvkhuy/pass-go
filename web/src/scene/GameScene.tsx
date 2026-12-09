@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
+import * as THREE from 'three';
 import { Canvas, events as r3fEvents, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import { Board3D } from './Board3D';
+import { DioramaWorld3D } from './DioramaWorld3D';
 import { Buildings3D } from './Buildings3D';
 import { Characters3D, ResultsPodium3D } from './Characters3D';
 import { Dice3D } from './Dice3D';
 import { CardFlip3D } from './CardFlip3D';
+import { Effects3D } from './Effects3D';
 import { CameraRig } from './CameraRig';
 import { computeCanvasPointerNdc } from './rotatedPointer';
 import { useGameStore } from '../store/gameStore';
@@ -62,8 +65,13 @@ export function GameScene() {
         shadows="percentage"
         dpr={dpr}
         frameloop={tabHidden ? 'never' : batterySaver ? 'demand' : 'always'}
-        camera={{ position: [0, 13.8, 12.2], fov: 44, near: 0.1, far: 100 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        camera={{ position: [12.2, 14.4, 12.2], fov: 38, near: 0.1, far: 140 }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.06,
+        }}
         events={(store) => ({
           ...r3fEvents(store),
           compute: (event, state) => {
@@ -86,8 +94,9 @@ export function GameScene() {
           canvas.addEventListener('webglcontextrestored', onRestored, false);
         }}
       >
-        <color attach="background" args={['#091422']} />
-        <fog attach="fog" args={['#091422', 26, 48]} />
+        {/* Bright sunny coastal sky backdrop & soft distant turquoise horizon mist */}
+        <color attach="background" args={['#5cc5f2']} />
+        <fog attach="fog" args={['#8be0f7', 38, 92]} />
 
         <PerformanceMonitor
           onDecline={() => {
@@ -101,50 +110,54 @@ export function GameScene() {
           }}
         />
 
-        {/* Lighting: one soft shadow-casting directional sun + warm/cool hemisphere fill */}
-        <hemisphereLight args={['#e0f2fe', '#1e293b', 0.65]} />
-        <ambientLight intensity={0.28} />
+        {/* Sunlit miniature diorama lighting: warm golden sun + bright sky/terracotta bounce + crisp cool rim */}
+        <hemisphereLight args={['#dff6ff', '#e0a978', 1.1]} />
+        <ambientLight intensity={0.28} color="#fff7eb" />
         <directionalLight
-          position={[9, 16, 10]}
-          intensity={1.9}
+          position={[14, 24, 9]}
+          intensity={2.25}
+          color="#fff6e0"
           castShadow
           shadow-mapSize={[shadowSize, shadowSize]}
-          shadow-camera-left={-9}
-          shadow-camera-right={9}
-          shadow-camera-top={9}
-          shadow-camera-bottom={-9}
-          shadow-camera-near={2}
-          shadow-camera-far={38}
-          shadow-bias={-0.0004}
+          shadow-camera-left={-15}
+          shadow-camera-right={15}
+          shadow-camera-top={15}
+          shadow-camera-bottom={-15}
+          shadow-camera-near={4}
+          shadow-camera-far={54}
+          shadow-bias={-0.00025}
+          shadow-normalBias={0.03}
         />
+        <directionalLight position={[-12, 11, -10]} intensity={0.55} color="#a5e8ff" />
 
         {qualityTier !== 'low' && (
-          <Environment resolution={64} environmentIntensity={0.4}>
+          <Environment resolution={64} environmentIntensity={0.62}>
             <Lightformer
               form="ring"
-              intensity={2}
-              position={[0, 10, 0]}
+              intensity={2.4}
+              position={[4, 12, 4]}
               rotation={[Math.PI / 2, 0, 0]}
-              scale={16}
-              color="#fef3c7"
+              scale={18}
+              color="#fff8dc"
             />
             <Lightformer
               form="rect"
-              intensity={1.5}
-              position={[10, 5, 10]}
-              scale={[10, 6, 1]}
-              color="#bae6fd"
+              intensity={1.6}
+              position={[12, 6, 12]}
+              scale={[12, 8, 1]}
+              color="#c8f0ff"
             />
             <Lightformer
               form="rect"
-              intensity={1.1}
-              position={[-10, 4, -8]}
-              scale={[10, 6, 1]}
+              intensity={1.2}
+              position={[-12, 5, -10]}
+              scale={[12, 8, 1]}
               color="#fde68a"
             />
           </Environment>
         )}
 
+        <DioramaWorld3D />
         <Board3D />
         {screen !== 'results' && (
           <>
@@ -152,6 +165,7 @@ export function GameScene() {
             <Characters3D />
             <Dice3D />
             <CardFlip3D />
+            <Effects3D />
           </>
         )}
         {screen === 'results' && <ResultsPodium3D />}
@@ -161,7 +175,7 @@ export function GameScene() {
 
         {qualityTier === 'high' && (
           <EffectComposer multisampling={0}>
-            <Bloom mipmapBlur luminanceThreshold={1.1} intensity={0.35} />
+            <Bloom mipmapBlur luminanceThreshold={1.15} intensity={0.24} />
           </EffectComposer>
         )}
       </Canvas>

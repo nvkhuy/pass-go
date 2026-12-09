@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+:root {
+  --font-display: 'Fredoka', 'SF Pro Rounded', ui-rounded, 'Nunito', system-ui, -apple-system, sans-serif;
+  --font-body: 'Nunito', 'SF Pro Rounded', ui-rounded, system-ui, -apple-system, sans-serif;
+}
+
 html,
 body,
 #root {
@@ -9,10 +14,114 @@ body,
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background-color: #0b1320;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #5cc5f2;
+  font-family: var(--font-body);
 }
 
 canvas {
   touch-action: none;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Tactile sunlit frosted-cream toy-game card surface */
+.toy-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 250, 246, 0.94) 100%);
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 14px 36px rgba(14, 52, 74, 0.24),
+    0 4px 10px rgba(14, 52, 74, 0.12),
+    inset 0 2px 0 rgba(255, 255, 255, 1);
+}
+
+.toy-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 249, 255, 0.92) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 6px 18px rgba(14, 52, 74, 0.18),
+    inset 0 2px 0 rgba(255, 255, 255, 1);
+}
+
+/* Chunky tactile 3D glossy board-game button */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease, box-shadow 120ms ease;
+}
+.btn-3d::before {
+  content: '';
+  position: absolute;
+  inset: 2px 4px auto 4px;
+  height: 40%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+.btn-3d:not(:disabled):hover {
+  filter: brightness(1.05);
+}
+.btn-3d:not(:disabled):active {
+  transform: translateY(2px) scale(0.98);
+}
+
+@keyframes floatUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-16px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.95);
+  }
+}
+
+.animate-money-float {
+  animation: floatUpFade 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes softPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-soft-pop {
+  animation: softPop 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bounceInPop {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.76, 1.18);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(-5px) scale(1.05, 0.96);
+  }
+  78% {
+    transform: translateY(2px) scale(0.99, 1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.animate-bounce-in {
+  animation: bounceInPop 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

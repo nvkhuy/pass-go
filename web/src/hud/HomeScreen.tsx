@@ -4,6 +4,8 @@ import { DEFAULT_CONFIG, useGameStore } from '../store/gameStore';
 import type { BotDifficulty, GameConfig } from '../generated';
 import { en } from '../i18n/en';
 import { requestLandscapeLock } from './orientation';
+import { CharacterAvatar } from '../components/CharacterAvatar';
+import { DiceIcon } from '../components/Icons';
 
 interface HomeScreenProps {
   onCreateRoom: (config: GameConfig) => void;
@@ -45,21 +47,30 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6">
-      <div className="pointer-events-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900/90 p-5 text-slate-100 shadow-2xl backdrop-blur-md sm:p-6">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-amber-400">
-              {en.appTitle}
-              <span className="ml-2 text-base font-semibold text-sky-300">{en.subtitle}</span>
-            </h1>
-            <p className="text-xs text-slate-400">{en.tagline}</p>
+      <div className="toy-panel animate-soft-pop pointer-events-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] p-5 text-slate-800 sm:p-6">
+        {/* Joyful Red Board-Game Crest Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-emerald-100 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col items-start">
+              <div className="rounded-2xl border-[3px] border-white bg-gradient-to-b from-rose-500 to-red-600 px-4 py-1.5 shadow-[0_5px_0_#991b1b,0_10px_18px_rgba(185,28,28,0.28)]">
+                <h1 className="font-display text-2xl font-black tracking-wide text-white drop-shadow-sm sm:text-3xl">
+                  {en.appTitle}
+                </h1>
+              </div>
+              <div className="mt-1.5 flex items-center gap-2">
+                <span className="rounded-full bg-teal-600 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-amber-200 uppercase shadow-sm">
+                  {en.subtitle}
+                </span>
+                <span className="text-xs font-bold text-slate-500">{en.tagline}</span>
+              </div>
+            </div>
           </div>
+
           {savedGame && (
             <button
               type="button"
               onClick={handleResume}
-              className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500 active:scale-95"
+              className="btn-3d rounded-2xl border-b-4 border-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-500 px-4 py-2.5 font-display text-xs font-black text-white shadow-md"
             >
               {en.home.resumeGame} (Turn {savedGame.turnNumber})
             </button>
@@ -67,24 +78,24 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
         </div>
 
         {errorBanner && (
-          <div className="mt-3 flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-950/70 px-3 py-2 text-xs text-rose-200">
+          <div className="mt-3 flex items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700">
             <span>{errorBanner}</span>
             <button
               type="button"
               onClick={clearError}
-              className="ml-2 font-bold text-rose-300 hover:text-white"
+              className="ml-2 rounded-full bg-rose-200 px-2 py-0.5 font-black text-rose-700 hover:bg-rose-300"
             >
               ✕
             </button>
           </div>
         )}
 
-        {/* Identity + Character Picker */}
+        {/* Identity + Chibi Character Picker */}
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="player-name"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-400"
+              className="block text-[11px] font-extrabold tracking-wider text-slate-500 uppercase"
             >
               {en.home.yourName}
             </label>
@@ -95,24 +106,21 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
               value={playerName}
               onChange={(e) => setPlayerName(e.target.value)}
               placeholder={en.home.namePlaceholder}
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-sm text-white outline-none focus:border-amber-400"
+              className="mt-1.5 w-full rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-2.5 text-sm font-extrabold text-slate-800 shadow-inner outline-none focus:border-sky-400"
             />
-            <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-              <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-black text-slate-950 shadow-inner"
-                style={{ backgroundColor: activeChar.rimColor }}
-              >
-                {activeChar.name[0]}
-              </div>
+            <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-amber-200/80 bg-gradient-to-r from-amber-50 to-orange-50/70 p-3 shadow-sm">
+              <CharacterAvatar characterId={activeChar.id} size="lg" />
               <div>
-                <div className="text-sm font-bold text-white">{activeChar.name}</div>
-                <div className="text-xs text-slate-400">{activeChar.species}</div>
+                <div className="font-display text-base font-black text-slate-800">
+                  {activeChar.name}
+                </div>
+                <div className="text-xs font-bold text-amber-700">{activeChar.species}</div>
               </div>
             </div>
           </div>
 
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-extrabold tracking-wider text-slate-500 uppercase">
               {en.home.pickCharacter}
             </div>
             <div className="mt-1.5 grid grid-cols-4 gap-2">
@@ -123,17 +131,14 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                     key={ch.id}
                     type="button"
                     onClick={() => setSelectedCharacter(ch.id)}
-                    className={`flex flex-col items-center rounded-xl border p-2 text-center transition ${
+                    className={`flex flex-col items-center rounded-2xl border-2 p-1.5 text-center transition ${
                       active
-                        ? 'border-amber-400 bg-amber-500/20 shadow'
-                        : 'border-slate-800 bg-slate-950/50 hover:border-slate-600'
+                        ? 'scale-[1.03] border-amber-400 bg-amber-100/90 shadow-md ring-2 ring-amber-300/60'
+                        : 'border-slate-200/90 bg-white/90 hover:border-sky-300 hover:bg-sky-50/70'
                     }`}
                   >
-                    <span
-                      className="h-6 w-6 rounded-full border border-white/30"
-                      style={{ backgroundColor: ch.primary }}
-                    />
-                    <span className="mt-1 text-[11px] font-semibold text-slate-200">{ch.name}</span>
+                    <CharacterAvatar characterId={ch.id} size="sm" />
+                    <span className="mt-1 text-[11px] font-extrabold text-slate-700">{ch.name}</span>
                   </button>
                 );
               })}
@@ -142,14 +147,14 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
         </div>
 
         {/* Mode Tabs */}
-        <div className="mt-5 flex gap-2 rounded-xl bg-slate-950/80 p-1">
+        <div className="mt-5 flex gap-2 rounded-2xl bg-slate-200/75 p-1.5 shadow-inner">
           <button
             type="button"
             onClick={() => setTab('solo')}
-            className={`flex-1 rounded-lg py-2 text-sm font-bold transition ${
+            className={`btn-3d flex-1 rounded-xl py-2 font-display text-sm font-black transition ${
               tab === 'solo'
-                ? 'bg-amber-500 text-slate-950 shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'border-b-4 border-amber-600 bg-gradient-to-b from-amber-400 to-amber-500 text-amber-950 shadow'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             {en.home.playSolo}
@@ -157,10 +162,10 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
           <button
             type="button"
             onClick={() => setTab('multi')}
-            className={`flex-1 rounded-lg py-2 text-sm font-bold transition ${
+            className={`btn-3d flex-1 rounded-xl py-2 font-display text-sm font-black transition ${
               tab === 'multi'
-                ? 'bg-sky-500 text-slate-950 shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'border-b-4 border-sky-700 bg-gradient-to-b from-sky-400 to-sky-500 text-white shadow'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             {en.home.multiplayer}
@@ -171,11 +176,13 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
           <div className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div>
-                <label className="text-xs font-semibold text-slate-400">{en.home.botsCount}</label>
+                <label className="text-[11px] font-extrabold text-slate-500 uppercase">
+                  {en.home.botsCount}
+                </label>
                 <select
                   value={botCount}
                   onChange={(e) => setBotCount(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="mt-1 w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-extrabold text-slate-800"
                 >
                   {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
@@ -185,12 +192,14 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-400">{en.home.difficulty}</label>
+                <label className="text-[11px] font-extrabold text-slate-500 uppercase">
+                  {en.home.difficulty}
+                </label>
                 <select
                   value={difficulty}
                   disabled={hotSeat}
                   onChange={(e) => setDifficulty(e.target.value as BotDifficulty)}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white disabled:opacity-40"
+                  className="mt-1 w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-extrabold text-slate-800 disabled:opacity-45"
                 >
                   <option value="EASY">Easy</option>
                   <option value="MEDIUM">Medium</option>
@@ -198,12 +207,12 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                 </select>
               </div>
               <div className="col-span-2 flex items-end sm:col-span-1">
-                <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-200">
+                <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-700">
                   <input
                     type="checkbox"
                     checked={hotSeat}
                     onChange={(e) => setHotSeat(e.target.checked)}
-                    className="h-4 w-4 accent-amber-500"
+                    className="h-4 w-4 accent-emerald-500"
                   />
                   {en.home.hotSeat}
                 </label>
@@ -215,12 +224,12 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
               <button
                 type="button"
                 onClick={() => setShowRules((v) => !v)}
-                className="text-xs font-semibold text-sky-400 hover:text-sky-300"
+                className="text-xs font-extrabold text-sky-600 hover:text-sky-700"
               >
                 {showRules ? '▾' : '▸'} {en.home.houseRules}
               </button>
               {showRules && (
-                <div className="mt-2 grid grid-cols-1 gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs sm:grid-cols-2">
+                <div className="mt-2 grid grid-cols-1 gap-2 rounded-2xl border-2 border-emerald-100 bg-emerald-50/60 p-3 text-xs font-bold text-slate-700 sm:grid-cols-2">
                   <label className="flex items-center justify-between gap-2">
                     <span>{en.rules.startingCash}</span>
                     <input
@@ -232,7 +241,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                       onChange={(e) =>
                         setConfig({ ...config, startingCash: Number(e.target.value) || 1500 })
                       }
-                      className="w-20 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-right"
+                      className="w-20 rounded-lg border-2 border-slate-200 bg-white px-2 py-1 text-right font-mono font-black"
                     />
                   </label>
                   <label className="flex items-center gap-2">
@@ -242,6 +251,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                       onChange={(e) =>
                         setConfig({ ...config, freeParkingJackpot: e.target.checked })
                       }
+                      className="accent-emerald-500"
                     />
                     {en.rules.freeParkingJackpot}
                   </label>
@@ -250,6 +260,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                       type="checkbox"
                       checked={config.doubleGoOnLand}
                       onChange={(e) => setConfig({ ...config, doubleGoOnLand: e.target.checked })}
+                      className="accent-emerald-500"
                     />
                     {en.rules.doubleGoOnLand}
                   </label>
@@ -258,6 +269,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                       type="checkbox"
                       checked={config.auctionsEnabled}
                       onChange={(e) => setConfig({ ...config, auctionsEnabled: e.target.checked })}
+                      className="accent-emerald-500"
                     />
                     {en.rules.auctionsEnabled}
                   </label>
@@ -266,6 +278,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                       type="checkbox"
                       checked={config.evenBuild}
                       onChange={(e) => setConfig({ ...config, evenBuild: e.target.checked })}
+                      className="accent-emerald-500"
                     />
                     {en.rules.evenBuild}
                   </label>
@@ -274,6 +287,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                       type="checkbox"
                       checked={config.noRentInJail}
                       onChange={(e) => setConfig({ ...config, noRentInJail: e.target.checked })}
+                      className="accent-emerald-500"
                     />
                     {en.rules.noRentInJail}
                   </label>
@@ -284,8 +298,9 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
             <button
               type="button"
               onClick={handleStartSolo}
-              className="w-full rounded-xl bg-amber-500 py-3 text-base font-black text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 active:scale-[0.99]"
+              className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-b-[5px] border-emerald-700 bg-gradient-to-b from-lime-400 via-emerald-500 to-emerald-600 py-3.5 font-display text-lg font-black tracking-wide text-white shadow-lg shadow-emerald-600/25"
             >
+              <DiceIcon className="h-6 w-6" />
               {en.home.startSolo}
             </button>
           </div>
@@ -298,7 +313,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                 void requestLandscapeLock();
                 onCreateRoom(config);
               }}
-              className="w-full rounded-xl bg-sky-500 py-3 text-base font-black text-slate-950 shadow-lg hover:bg-sky-400 disabled:opacity-50"
+              className="btn-3d w-full rounded-2xl border-b-[5px] border-sky-700 bg-gradient-to-b from-sky-400 to-sky-600 py-3.5 font-display text-base font-black text-white shadow-lg disabled:opacity-50"
             >
               {connectionStatus === 'connecting' ? en.home.connecting : en.home.createRoom}
             </button>
@@ -310,7 +325,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                 placeholder={en.home.roomCodePlaceholder}
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-center font-mono text-base font-bold tracking-[0.25em] text-white uppercase outline-none focus:border-sky-400"
+                className="flex-1 rounded-2xl border-2 border-slate-200 bg-white px-3 py-2.5 text-center font-mono text-base font-black tracking-[0.25em] text-slate-800 uppercase shadow-inner outline-none focus:border-sky-400"
               />
               <button
                 type="button"
@@ -319,7 +334,7 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, initialJoinCode = '' }: H
                   void requestLandscapeLock();
                   onJoinRoom(joinCode);
                 }}
-                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-black text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+                className="btn-3d rounded-2xl border-b-4 border-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-500 px-6 py-2.5 font-display text-sm font-black text-white shadow disabled:opacity-40"
               >
                 {en.home.joinRoom}
               </button>

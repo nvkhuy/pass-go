@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { TILE_TRANSFORMS } from './boardCoords';
 import { useGameStore } from '../store/gameStore';
 
-const OVERVIEW_POS = new THREE.Vector3(0, 13.8, 12.2);
-const MOBILE_OVERVIEW_POS = new THREE.Vector3(0, 15.6, 8.6);
-const TOP_DOWN_POS = new THREE.Vector3(0, 19.5, 0.01);
-const CENTER_TARGET = new THREE.Vector3(0, 0, 0);
+// Isometric 45° corner framing shifted slightly upward so Pass Go & bottom tokens clear the HUD dock cleanly.
+const OVERVIEW_POS = new THREE.Vector3(12.2, 14.4, 12.2);
+const MOBILE_OVERVIEW_POS = new THREE.Vector3(13.2, 16.0, 13.2);
+const TOP_DOWN_POS = new THREE.Vector3(1.15, 22.8, 1.15);
+const CENTER_TARGET = new THREE.Vector3(0.55, 0, 0.55);
 
 export function CameraRig() {
   const screen = useGameStore((s) => s.screen);
@@ -41,14 +42,19 @@ export function CameraRig() {
       } else if (e.key === 'ArrowUp') {
         ctrl.setPolarAngle(Math.max(0.15, ctrl.getPolarAngle() - step));
       } else if (e.key === 'ArrowDown') {
-        ctrl.setPolarAngle(Math.min(1.25, ctrl.getPolarAngle() + step));
+        ctrl.setPolarAngle(Math.min(1.18, ctrl.getPolarAngle() + step));
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Double-tap / double-click resets camera smoothly
+  // Reset manual orbit lock whenever the user toggles Top-Down / Orbit mode
+  useEffect(() => {
+    userInteracting.current = false;
+  }, [topDownCamera]);
+
+  // Double-tap / double-click resets camera smoothly to isometric corner view
   useEffect(() => {
     const dom = gl.domElement;
     const onDblClick = () => {
@@ -65,37 +71,50 @@ export function CameraRig() {
   useFrame((state, delta) => {
     const ctrl = controlsRef.current;
 
-    // Home / Lobby screen: gentle showcase turntable around the 3D board
+    // Home / Lobby screen: gentle sunny showcase orbit around the Veridian Bay diorama
     if (screen === 'home' || screen === 'lobby') {
-      const t = state.clock.elapsedTime * 0.16;
-      camera.position.set(Math.sin(t) * 14.5, 11.5, Math.cos(t) * 14.5);
-      camera.lookAt(0, 0, 0);
+      const t = Math.PI / 4 + Math.sin(state.clock.elapsedTime * 0.18) * 0.42;
+      camera.position.set(Math.sin(t) * 16.5, 13.0, Math.cos(t) * 16.5);
+      camera.lookAt(0, -0.3, 0);
       if (ctrl) {
-        ctrl.target.set(0, 0, 0);
+        ctrl.target.set(0, -0.3, 0);
         ctrl.update();
       }
       return;
     }
 
     if (screen === 'results') {
-      const t = state.clock.elapsedTime * 0.25;
+      const t = Math.PI / 4 + Math.sin(state.clock.elapsedTime * 0.35) * 0.3;
       camera.position.lerp(
-        new THREE.Vector3(Math.sin(t) * 2.2, 3.8, 7.2),
+        new THREE.Vector3(Math.sin(t) * 7.8, 4.4, Math.cos(t) * 7.8),
         Math.min(1, delta * 3),
       );
       if (ctrl) {
-        ctrl.target.lerp(new THREE.Vector3(0, 1.4, 0), Math.min(1, delta * 4));
+        ctrl.target.lerp(new THREE.Vector3(0, 1.45, 0), Math.min(1, delta * 4));
         ctrl.update();
       }
       return;
     }
 
-    // Active game camera: follow moving token, else ease back to chosen overview/top-down
-    if (activeAnim?.event.type === 'TOKEN_MOVED') {
-      const dest = TILE_TRANSFORMS[activeAnim.event.to];
-      desiredTarget.current.set(dest.x * 0.45, 0.2, dest.z * 0.45);
+    // Active game camera: Disney staging — frame moving tokens & celebratory tile events gently
+    const ev = activeAnim?.event;
+    if (ev?.type === 'TOKEN_MOVED') {
+      const dest = TILE_TRANSFORMS[ev.to];
+      desiredTarget.current.set(dest.x * 0.36 + 0.3, 0.15, dest.z * 0.36 + 0.3);
       if (!topDownCamera) {
-        desiredPos.current.set(dest.x * 0.55, 10.6, dest.z * 0.55 + 8.8);
+        desiredPos.current.set(dest.x * 0.4 + 10.2, 11.8, dest.z * 0.4 + 10.2);
+      }
+    } else if (
+      ev?.type === 'PROPERTY_BOUGHT' ||
+      ev?.type === 'BUILDING_BUILT' ||
+      ev?.type === 'AUCTION_WON' ||
+      ev?.type === 'SENT_TO_JAIL'
+    ) {
+      const tileIdx = ev.type === 'SENT_TO_JAIL' ? 10 : ev.tile;
+      const dest = TILE_TRANSFORMS[tileIdx];
+      desiredTarget.current.set(dest.x * 0.42 + 0.25, 0.2, dest.z * 0.42 + 0.25);
+      if (!topDownCamera) {
+        desiredPos.current.set(dest.x * 0.45 + 9.6, 11.0, dest.z * 0.45 + 9.6);
       }
     } else {
       desiredTarget.current.copy(CENTER_TARGET);
@@ -119,15 +138,15 @@ export function CameraRig() {
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={6.5}
-      maxDistance={25}
-      minPolarAngle={0.05}
-      maxPolarAngle={1.25}
+      minDistance={7.5}
+      maxDistance={28}
+      minPolarAngle={0.08}
+      maxPolarAngle={1.18}
       onStart={() => {
         userInteracting.current = true;
       }}
       onEnd={() => {
-        // Keep user's custom orbit until a move or double-tap resets
+        // Keep user's custom orbit until double-click resets
       }}
     />
   );

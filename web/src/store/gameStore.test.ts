@@ -138,4 +138,33 @@ describe('gameStore event queue and version resync', () => {
 
     expect(transport.sent.some((m) => m.type === 'game.resync')).toBe(true);
   });
+
+  it('pauses on purchase/jail announcements until user confirms OK', () => {
+    transport.emit({
+      type: 'game.snapshot',
+      payload: { version: 0, state: mockState(0, 1500), legalActions: [{ type: 'BUY', tile: 1, price: 60 }] },
+    });
+
+    transport.emit({
+      type: 'game.update',
+      payload: {
+        version: 1,
+        events: [{ type: 'PROPERTY_BOUGHT', player: 0, tile: 1, price: 60 }],
+        state: mockState(1, 1440),
+        legalActions: [{ type: 'END_TURN' }],
+      },
+    });
+
+    expect(useGameStore.getState().pendingAnnouncement?.kind).toBe('property_bought');
+    expect(useGameStore.getState().pendingAnnouncement?.requiresConfirm).toBe(true);
+    // Advancing timers should NOT auto-dismiss while waiting for user confirmation
+    vi.advanceTimersByTime(5000);
+    expect(useGameStore.getState().pendingAnnouncement?.kind).toBe('property_bought');
+
+    // User clicks OK -> clears announcement and commits next game step
+    useGameStore.getState().confirmAnnouncement();
+    expect(useGameStore.getState().pendingAnnouncement).toBeNull();
+    expect(useGameStore.getState().publicState?.version).toBe(1);
+    expect(useGameStore.getState().publicState?.players[0].cash).toBe(1440);
+  });
 });

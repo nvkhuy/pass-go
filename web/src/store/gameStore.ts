@@ -58,6 +58,21 @@ export interface MoneyFloat {
   createdAt: number;
 }
 
+export interface GameAnnouncement {
+  id: number;
+  kind: 'property_bought' | 'auction_won' | 'building_built' | 'sent_to_jail' | 'card_drawn';
+  title: string;
+  subtitle: string;
+  detail: string;
+  accentColor: string;
+  playerId: number;
+  tileIndex?: number;
+  buildingLevel?: number;
+  amount?: number;
+  deck?: 'FORTUNE' | 'TREASURY';
+  requiresConfirm: boolean;
+}
+
 export const DEFAULT_CONFIG: GameConfig = {
   startingCash: 1500,
   freeParkingJackpot: false,
@@ -197,6 +212,7 @@ interface GameStore {
   // Animation queue & effects
   eventQueue: QueuedAnim[];
   activeAnim: QueuedAnim | null;
+  pendingAnnouncement: GameAnnouncement | null;
   animSpeedMultiplier: number;
   lastDiceRoll: { d1: number; d2: number; rollId: number } | null;
   activeCardEvent: Extract<GameEvent, { type: 'CARD_DRAWN' }> | null;
@@ -241,6 +257,7 @@ interface GameStore {
   sendChat: (text: string) => void;
   sendTransport: (msg: TransportClientMsg) => void;
   advanceAnimationQueue: () => void;
+  confirmAnnouncement: () => void;
   flushAnimationsImmediately: () => void;
   setSelectedTile: (tile: number | null) => void;
   setSelectedPlayer: (playerId: number | null) => void;
@@ -267,8 +284,105 @@ let nextLogId = 1;
 let nextChatId = 1;
 let nextFloatId = 1;
 let nextRollId = 1;
+let nextAnnouncementId = 1;
 let animTimer: ReturnType<typeof setTimeout> | null = null;
 let transportUnsub: (() => void) | null = null;
+
+function tileAccentColor(tileIdx: number, board: BoardData | null): string {
+  const tile = board?.tiles[tileIdx];
+  if (!tile) return '#0284c7';
+  if (tile.kind.kind === 'STREET') {
+    const g = board?.groups.find((gr) => gr.id === (tile.kind as { group: number }).group);
+    return g?.hex ?? '#0284c7';
+  }
+  if (tile.kind.kind === 'STATION') return '#1e3a5f';
+  if (tile.kind.kind === 'UTILITY') return '#0f766e';
+  return '#0284c7';
+}
+
+function buildAnnouncement(
+  ev: GameEvent,
+  state: PublicGameState | null,
+  board: BoardData | null,
+  fastBots: boolean,
+): GameAnnouncement | null {
+  const playerObj = (id: number) => state?.players.find((p) => p.id === id);
+  const pName = (id: number) => playerObj(id)?.name ?? `Player ${id + 1}`;
+  const tName = (idx: number) => board?.tiles[idx]?.name ?? `Tile ${idx}`;
+  const needsConfirmFor = (id: number) => !(fastBots && playerObj(id)?.isBot);
+
+  switch (ev.type) {
+    case 'PROPERTY_BOUGHT':
+      return {
+        id: nextAnnouncementId++,
+        kind: 'property_bought',
+        title: 'New Land Purchased!',
+        subtitle: tName(ev.tile),
+        detail: `${pName(ev.player)} acquired ${tName(ev.tile)} for $${ev.price}.`,
+        accentColor: tileAccentColor(ev.tile, board),
+        playerId: ev.player,
+        tileIndex: ev.tile,
+        amount: ev.price,
+        requiresConfirm: needsConfirmFor(ev.player),
+      };
+    case 'AUCTION_WON':
+      if (ev.winner === null) return null;
+      return {
+        id: nextAnnouncementId++,
+        kind: 'auction_won',
+        title: 'Sold at Auction!',
+        subtitle: tName(ev.tile),
+        detail: `${pName(ev.winner)} won ${tName(ev.tile)} with a bid of $${ev.amount}!`,
+        accentColor: tileAccentColor(ev.tile, board),
+        playerId: ev.winner,
+        tileIndex: ev.tile,
+        amount: ev.amount,
+        requiresConfirm: needsConfirmFor(ev.winner),
+      };
+    case 'BUILDING_BUILT':
+      return {
+        id: nextAnnouncementId++,
+        kind: 'building_built',
+        title: ev.level === 5 ? 'Grand Hotel Built!' : 'New House Built!',
+        subtitle: tName(ev.tile),
+        detail:
+          ev.level === 5
+            ? `${pName(ev.player)} upgraded ${tName(ev.tile)} to a luxury Hotel!`
+            : `${pName(ev.player)} built House #${ev.level} on ${tName(ev.tile)}.`,
+        accentColor: ev.level === 5 ? '#e63946' : '#16a34a',
+        playerId: ev.player,
+        tileIndex: ev.tile,
+        buildingLevel: ev.level,
+        requiresConfirm: needsConfirmFor(ev.player),
+      };
+    case 'SENT_TO_JAIL':
+      return {
+        id: nextAnnouncementId++,
+        kind: 'sent_to_jail',
+        title: 'Sent to Detention!',
+        subtitle: 'Do Not Pass Go',
+        detail: `${pName(ev.player)} has been escorted straight to Detention!`,
+        accentColor: '#ea580c',
+        playerId: ev.player,
+        tileIndex: 10,
+        requiresConfirm: needsConfirmFor(ev.player),
+      };
+    case 'CARD_DRAWN':
+      return {
+        id: nextAnnouncementId++,
+        kind: 'card_drawn',
+        title: ev.deck === 'FORTUNE' ? 'Fortune Card' : 'Treasury Vault',
+        subtitle: ev.title,
+        detail: `${pName(ev.player)}: ${ev.text}`,
+        accentColor: ev.deck === 'FORTUNE' ? '#f97316' : '#0284c7',
+        playerId: ev.player,
+        deck: ev.deck,
+        requiresConfirm: needsConfirmFor(ev.player),
+      };
+    default:
+      return null;
+  }
+}
 
 function clearAnimTimer() {
   if (animTimer !== null) {
@@ -324,6 +438,11 @@ function scheduleNextAnimStep(get: () => GameStore) {
   const active = state.activeAnim;
   if (!active) return;
 
+  // Pause and wait for the user's OK confirmation when an interactive announcement is shown
+  if (state.pendingAnnouncement?.requiresConfirm) {
+    return;
+  }
+
   const totalQueuedMs = state.eventQueue.reduce((acc, item) => acc + item.durationMs, 0);
   // Speed up smoothly whenever > 8s of animation is queued, or when fastBots is on
   let speed = 1;
@@ -364,6 +483,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   eventQueue: [],
   activeAnim: null,
+  pendingAnnouncement: null,
   animSpeedMultiplier: 1,
   lastDiceRoll: null,
   activeCardEvent: null,
@@ -478,6 +598,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       lastVersion: -1,
       eventQueue: [],
       activeAnim: null,
+      pendingAnnouncement: null,
       pendingSnapshot: null,
       gameLog: [],
       moneyFloats: [],
@@ -515,6 +636,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       lastVersion: -1,
       eventQueue: [],
       activeAnim: null,
+      pendingAnnouncement: null,
       pendingSnapshot: null,
       gameLog: [
         {
@@ -571,6 +693,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           legalActions: legal,
           eventQueue: [],
           activeAnim: null,
+          pendingAnnouncement: null,
           activeCardEvent: null,
           myPlayerId: st.viewer ?? cur.myPlayerId,
           screen: isOver ? 'results' : 'game',
@@ -662,10 +785,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (!cur.activeAnim) {
           const [first, ...rest] = allQueued;
           triggerEventAudioAndHaptics(first.event);
+          const announcement = buildAnnouncement(first.event, state, cur.boardData, cur.fastBots);
           set({
             lastVersion: version,
             pendingSnapshot: snap,
             activeAnim: first,
+            pendingAnnouncement: announcement,
             eventQueue: rest,
             gameLog: mergedLog,
             moneyFloats: mergedFloats,
@@ -737,8 +862,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (cur.eventQueue.length > 0) {
       const [next, ...rest] = cur.eventQueue;
       triggerEventAudioAndHaptics(next.event);
+      const refState = cur.pendingSnapshot?.state ?? cur.publicState;
+      const announcement = buildAnnouncement(next.event, refState, cur.boardData, cur.fastBots);
       set({
         activeAnim: next,
+        pendingAnnouncement: announcement,
         eventQueue: rest,
         lastDiceRoll:
           next.event.type === 'DICE_ROLLED'
@@ -763,6 +891,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         legalActions: snap.legalActions,
         myPlayerId: st.viewer ?? cur.myPlayerId,
         activeAnim: null,
+        pendingAnnouncement: null,
         activeCardEvent: null,
         queuedInput: null,
         screen: isOver ? 'results' : 'game',
@@ -779,8 +908,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
         get().sendAction(queuedInput);
       }
     } else {
-      set({ activeAnim: null, activeCardEvent: null });
+      set({ activeAnim: null, pendingAnnouncement: null, activeCardEvent: null });
     }
+  },
+
+  confirmAnnouncement: () => {
+    const cur = get();
+    if (!cur.pendingAnnouncement) return;
+    set({ pendingAnnouncement: null });
+    get().advanceAnimationQueue();
   },
 
   flushAnimationsImmediately: () => {
@@ -796,11 +932,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
         myPlayerId: snap.state.viewer ?? cur.myPlayerId,
         eventQueue: [],
         activeAnim: null,
+        pendingAnnouncement: null,
         activeCardEvent: null,
         screen: isOver ? 'results' : 'game',
       });
     } else {
-      set({ eventQueue: [], activeAnim: null, activeCardEvent: null });
+      set({ eventQueue: [], activeAnim: null, pendingAnnouncement: null, activeCardEvent: null });
     }
   },
 
@@ -909,6 +1046,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       pendingSnapshot: null,
       eventQueue: [],
       activeAnim: null,
+      pendingAnnouncement: null,
       activeCardEvent: null,
       activeModal: null,
       selectedTile: null,

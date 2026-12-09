@@ -1,8 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/gameStore';
-import { characterById } from '../data/characters';
 import { en } from '../i18n/en';
 import { Modals } from './Modals';
+import { AnnouncementModal } from './AnnouncementModal';
+import { CharacterAvatar } from '../components/CharacterAvatar';
+import {
+  BoltIcon,
+  CameraIcon,
+  ChatIcon,
+  CoinIcon,
+  DiceIcon,
+  GavelIcon,
+  HouseIcon,
+  SettingsIcon,
+  SkipIcon,
+  TicketIcon,
+  TradeIcon,
+} from '../components/Icons';
 
 export function GameHud() {
   const publicState = useGameStore((s) => s.publicState);
@@ -27,26 +41,27 @@ export function GameHud() {
   const isMobile = useGameStore((s) => s.isMobile);
   const returnHome = useGameStore((s) => s.returnHome);
   const moneyFloats = useGameStore((s) => s.moneyFloats);
-  const activeAnim = useGameStore((s) => s.activeAnim);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'log' | 'chat'>('log');
   const [chatInput, setChatInput] = useState('');
   const [expandedPlayer, setExpandedPlayer] = useState<number | null>(null);
 
-  // Keyboard shortcuts: Space to Roll, Enter to Buy/EndTurn
+  // Keyboard shortcuts: Space to Roll, Enter to Buy/EndTurn (paused while an announcement modal is up)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const legal = useGameStore.getState().legalActions;
+      const st = useGameStore.getState();
+      if (st.pendingAnnouncement) return;
+      const legal = st.legalActions;
       if (e.code === 'Space' && legal.some((a) => a.type === 'ROLL_DICE')) {
         e.preventDefault();
-        useGameStore.getState().sendAction({ type: 'ROLL_DICE' });
+        st.sendAction({ type: 'ROLL_DICE' });
       } else if (e.key === 'Enter') {
         if (legal.some((a) => a.type === 'BUY')) {
-          useGameStore.getState().sendAction({ type: 'BUY' });
+          st.sendAction({ type: 'BUY' });
         } else if (legal.some((a) => a.type === 'END_TURN')) {
-          useGameStore.getState().sendAction({ type: 'END_TURN' });
+          st.sendAction({ type: 'END_TURN' });
         }
       }
     };
@@ -83,115 +98,124 @@ export function GameHud() {
     <div
       className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between"
       style={{
-        paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+        paddingTop: 'max(0.45rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(0.45rem, env(safe-area-inset-bottom))',
         paddingLeft: 'max(0.5rem, env(safe-area-inset-left))',
         paddingRight: 'max(0.5rem, env(safe-area-inset-right))',
       }}
     >
-      {/* Top Status Bar */}
-      <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700/70 bg-slate-900/85 px-3 py-1.5 text-xs text-slate-100 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <span className="font-black text-amber-400">{en.appTitle}</span>
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono">
+      {/* Minimal Split Corner Top Bar — leaves the entire top-center 3D diorama wide open! */}
+      <div className="flex items-start justify-between gap-2">
+        {/* Top-Left Compact Turn & Status Pill */}
+        <div className="toy-pill pointer-events-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-slate-800">
+          <span className="rounded-full bg-gradient-to-b from-rose-500 to-red-600 px-2 py-0.5 font-display text-xs font-black text-white shadow-xs">
+            {en.appTitle}
+          </span>
+          <span className="font-display font-black text-sky-800">
             {en.hud.turnLabel} #{publicState.turn.number}
           </span>
-          <span className="hidden text-slate-300 sm:inline">
+          <span className="hidden text-slate-300 sm:inline">•</span>
+          <span className="hidden font-extrabold sm:inline">
             {isMyTurn ? (
-              <strong className="text-emerald-400">{en.hud.yourTurn}</strong>
+              <strong className="text-emerald-600">{en.hud.yourTurn}</strong>
             ) : (
-              `${activePlayer?.name ?? ''}’s turn`
+              <span className="text-slate-600">{activePlayer?.name}</span>
             )}
           </span>
           {publicState.config.freeParkingJackpot && (
-            <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">
-              Pot: ${publicState.bank.freeParkingPot}
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 font-black text-amber-800">
+              <CoinIcon className="h-3 w-3" />${publicState.bank.freeParkingPot}
             </span>
           )}
-          <span className="hidden text-slate-400 md:inline">
-            🏠 {publicState.bank.houses} · 🏨 {publicState.bank.hotels}
-          </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {/* Top-Right Compact Tool Pill */}
+        <div className="toy-pill pointer-events-auto flex items-center gap-1 rounded-full px-1.5 py-1 text-[11px] text-slate-700">
           <button
             type="button"
             onClick={toggleTopDownCamera}
-            className="rounded-lg bg-slate-800 px-2 py-1 font-semibold hover:bg-slate-700"
+            title={topDownCamera ? en.hud.orbitView : en.hud.topDown}
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-extrabold hover:bg-sky-100/80"
           >
-            {topDownCamera ? '🎥 Orbit' : '🗺️ Top'}
+            <CameraIcon className="h-3.5 w-3.5 text-sky-600" />
+            <span className="hidden sm:inline">{topDownCamera ? 'Orbit' : 'Top'}</span>
           </button>
           <button
             type="button"
             onClick={() => setFastBots(!fastBots)}
-            className={`rounded-lg px-2 py-1 font-semibold ${
-              fastBots ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700'
+            className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-extrabold transition ${
+              fastBots ? 'bg-amber-400 text-amber-950' : 'hover:bg-amber-100/80'
             }`}
           >
-            ⚡ Fast
+            <BoltIcon className="h-3 w-3" />
+            <span>Fast</span>
           </button>
           <button
             type="button"
             onClick={() => setSkipAnimations(!skipAnimations)}
-            className={`hidden rounded-lg px-2 py-1 font-semibold sm:inline-block ${
-              skipAnimations ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700'
+            className={`hidden items-center gap-0.5 rounded-full px-2 py-0.5 font-extrabold transition sm:inline-flex ${
+              skipAnimations ? 'bg-sky-500 text-white' : 'hover:bg-sky-100/80'
             }`}
           >
-            ⏭ Skip
+            <SkipIcon className="h-3 w-3" />
+            <span>Skip</span>
           </button>
           <button
             type="button"
             onClick={() => setDrawerOpen((v) => !v)}
-            className="rounded-lg bg-slate-800 px-2 py-1 font-semibold hover:bg-slate-700"
+            className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-extrabold transition ${
+              drawerOpen ? 'bg-teal-500 text-white' : 'hover:bg-teal-100/80'
+            }`}
           >
-            💬 {drawerOpen ? 'Hide' : 'Log'}
+            <ChatIcon className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">{drawerOpen ? 'Hide' : 'Log'}</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveModal('settings')}
-            className="rounded-lg bg-slate-800 px-2 py-1 font-semibold hover:bg-slate-700"
+            className="inline-flex items-center justify-center rounded-full p-1 hover:bg-slate-200/70"
             aria-label="Settings"
           >
-            ⚙️
+            <SettingsIcon className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={returnHome}
-            className="rounded-lg bg-rose-900/80 px-2 py-1 font-semibold text-rose-100 hover:bg-rose-800"
+            className="rounded-full bg-rose-500 px-2.5 py-0.5 font-extrabold text-white hover:bg-rose-600"
           >
             {en.hud.leaveGame}
           </button>
         </div>
       </div>
 
-      {/* Banners (errors, server notices, bot takeover) */}
-      <div className="pointer-events-none mx-auto mt-1 flex flex-col items-center gap-1">
-        {serverNotice && (
-          <div className="pointer-events-auto rounded-lg border border-amber-400/50 bg-amber-950/90 px-3 py-1 text-xs font-bold text-amber-200">
-            {serverNotice}
-          </div>
-        )}
-        {botTakeover && (
-          <div className="pointer-events-auto rounded-lg border border-sky-400/50 bg-sky-950/90 px-3 py-1 text-xs font-bold text-sky-200">
-            🤖 {en.hud.botTakeoverBanner}
-          </div>
-        )}
-        {errorBanner && (
-          <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-rose-500/60 bg-rose-950/95 px-3 py-1.5 text-xs font-semibold text-rose-200 shadow-lg">
-            <span>{errorBanner}</span>
-            <button type="button" onClick={clearError} className="font-black text-rose-300">
-              ✕
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Transient Status Banners */}
+      {(serverNotice || botTakeover || errorBanner) && (
+        <div className="pointer-events-none mx-auto mt-1 flex flex-col items-center gap-1">
+          {serverNotice && (
+            <div className="pointer-events-auto rounded-full border-2 border-amber-300 bg-amber-50/95 px-3 py-0.5 text-[11px] font-extrabold text-amber-900 shadow">
+              {serverNotice}
+            </div>
+          )}
+          {botTakeover && (
+            <div className="pointer-events-auto rounded-full border-2 border-sky-300 bg-sky-50/95 px-3 py-0.5 text-[11px] font-extrabold text-sky-900 shadow">
+              {en.hud.botTakeoverBanner}
+            </div>
+          )}
+          {errorBanner && (
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-rose-400 bg-rose-50/95 px-3 py-0.5 text-[11px] font-extrabold text-rose-700 shadow">
+              <span>{errorBanner}</span>
+              <button type="button" onClick={clearError} className="font-black text-rose-500">
+                ✕
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
-      {/* Middle Area: Left Player Panels + Right Log/Chat Drawer */}
-      <div className="relative flex flex-1 items-start justify-between py-2">
-        {/* Left edge: Player panels */}
-        <div className="pointer-events-auto flex max-h-[65dvh] flex-col gap-1.5 overflow-y-auto pr-1">
+      {/* Middle Area: Slim Left Player Strip + Collapsible Right Log/Chat Drawer */}
+      <div className="relative flex flex-1 items-start justify-between py-1.5">
+        <div className="pointer-events-auto flex max-h-[60dvh] flex-col gap-1.5 overflow-y-auto pr-1">
           {publicState.players.map((p) => {
-            const ch = characterById(p.character);
             const isTurn = publicState.turn.current === p.id;
             const ownedGroups = boardData
               ? boardData.groups
@@ -211,73 +235,92 @@ export function GameHud() {
                 key={p.id}
                 type="button"
                 onClick={() => setExpandedPlayer(expanded ? null : p.id)}
-                className={`relative flex flex-col rounded-xl border px-2.5 py-1.5 text-left transition backdrop-blur-md ${
+                className={`relative flex flex-col rounded-2xl border-2 px-2 py-1 text-left transition ${
                   p.bankrupt
-                    ? 'border-slate-800 bg-slate-950/50 opacity-45'
+                    ? 'border-slate-300/80 bg-white/50 opacity-50'
                     : isTurn
-                      ? 'border-amber-400 bg-slate-900/90 shadow-lg shadow-amber-500/15'
-                      : 'border-slate-700/60 bg-slate-900/75 hover:border-slate-500'
-                } ${isMobile ? 'w-36' : 'w-48'}`}
+                      ? 'border-amber-400 bg-white/95 shadow-md ring-2 ring-amber-300/60'
+                      : 'border-white/85 bg-white/82 shadow-sm hover:bg-white/95'
+                } ${isMobile ? 'w-30' : 'w-38'}`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span
-                      className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-white/40"
-                      style={{ backgroundColor: ch.rimColor }}
-                    />
-                    <span className="truncate text-xs font-bold text-white">{p.name}</span>
+                <div className="flex items-center gap-1.5">
+                  <CharacterAvatar characterId={p.character} size="xs" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] leading-tight font-black text-slate-800">
+                      {p.name}
+                    </div>
+                    <div className="flex items-center gap-0.5 font-mono text-[11px] leading-tight font-black text-emerald-600">
+                      <CoinIcon className="h-3 w-3 shrink-0" />${p.cash}
+                    </div>
                   </div>
-                  <span className="font-mono text-xs font-black text-emerald-400">${p.cash}</span>
+                  {isTurn && !p.bankrupt && (
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-200" />
+                  )}
                 </div>
 
                 {myFloat && (
                   <span
-                    className={`pointer-events-none absolute -top-2 right-2 rounded px-1.5 text-[11px] font-black shadow ${
+                    key={myFloat.id}
+                    className={`animate-money-float pointer-events-none absolute -top-2 right-1.5 rounded-full border border-white px-1.5 py-0.5 text-[10px] font-black shadow ${
                       myFloat.delta >= 0
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'bg-rose-600 text-white'
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-rose-500 text-white'
                     }`}
                   >
                     {myFloat.delta >= 0 ? `+$${myFloat.delta}` : `-$${Math.abs(myFloat.delta)}`}
                   </span>
                 )}
 
-                <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px]">
-                  {p.jail.inJail && (
-                    <span className="rounded bg-orange-600/80 px-1.5 font-bold text-white">
-                      Detention
-                    </span>
-                  )}
-                  {p.bankrupt && (
-                    <span className="rounded bg-rose-800 px-1.5 font-bold text-white">
-                      {en.hud.bankruptBadge}
-                    </span>
-                  )}
-                  {!p.connected && !p.isBot && (
-                    <span className="rounded bg-slate-700 px-1.5 font-bold text-slate-300">
-                      {en.hud.disconnectedBadge}
-                    </span>
-                  )}
-                  {p.jailCards.length > 0 && (
-                    <span className="rounded bg-amber-600/80 px-1.5 font-bold text-white">
-                      🎫 ×{p.jailCards.length}
-                    </span>
-                  )}
-                  {ownedGroups.map((g) => (
-                    <span
-                      key={g.badge}
-                      className="rounded px-1 font-mono font-bold text-white"
-                      style={{ backgroundColor: g.hex }}
-                      title={`Group ${g.badge}: ${g.count}/${g.total}`}
-                    >
-                      {g.badge}:{g.count}/{g.total}
-                    </span>
-                  ))}
-                </div>
+                {/* Compact dot row for owned sets / jail / cards (full labels shown on click!) */}
+                {(p.jail.inJail || p.bankrupt || !p.connected || p.jailCards.length > 0 || ownedGroups.length > 0) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    {p.jail.inJail && (
+                      <span className="rounded-full bg-orange-500 px-1.5 text-[9px] font-black text-white">
+                        Jail
+                      </span>
+                    )}
+                    {p.bankrupt && (
+                      <span className="rounded-full bg-rose-600 px-1.5 text-[9px] font-black text-white">
+                        Out
+                      </span>
+                    )}
+                    {!p.connected && !p.isBot && (
+                      <span className="rounded-full bg-slate-200 px-1 text-[9px] font-black text-slate-600">
+                        Off
+                      </span>
+                    )}
+                    {p.jailCards.length > 0 && (
+                      <span className="inline-flex items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-amber-950">
+                        <TicketIcon className="h-2.5 w-2.5" />
+                      </span>
+                    )}
+                    {ownedGroups.map((g) => (
+                      <span
+                        key={g.badge}
+                        className="inline-block h-2.5 w-2.5 rounded-full border border-white shadow-xs"
+                        style={{ backgroundColor: g.hex }}
+                        title={`Group ${g.badge}: ${g.count}/${g.total}`}
+                      />
+                    ))}
+                  </div>
+                )}
 
                 {expanded && boardData && (
-                  <div className="mt-1.5 border-t border-slate-800 pt-1 text-[10px] text-slate-300">
-                    Tile: {boardData.tiles[p.position]?.name}
+                  <div className="mt-1 border-t border-slate-200/80 pt-1 text-[10px] font-bold text-slate-500">
+                    <div>{boardData.tiles[p.position]?.name}</div>
+                    {ownedGroups.length > 0 && (
+                      <div className="mt-0.5 flex flex-wrap gap-1">
+                        {ownedGroups.map((g) => (
+                          <span
+                            key={g.badge}
+                            className="rounded px-1 font-mono text-[9px] font-black text-white"
+                            style={{ backgroundColor: g.hex }}
+                          >
+                            {g.badge}:{g.count}/{g.total}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </button>
@@ -285,15 +328,17 @@ export function GameHud() {
           })}
         </div>
 
-        {/* Right side: Collapsible Game Log + Chat drawer */}
+        {/* Collapsible Right Log/Chat Drawer */}
         {drawerOpen && (
-          <div className="pointer-events-auto flex h-64 w-72 flex-col rounded-xl border border-slate-700/80 bg-slate-900/92 text-xs text-slate-100 shadow-2xl backdrop-blur-md">
-            <div className="flex border-b border-slate-800">
+          <div className="toy-panel animate-soft-pop pointer-events-auto flex h-60 w-68 flex-col overflow-hidden rounded-2xl text-xs text-slate-800">
+            <div className="flex border-b border-slate-200/80 bg-slate-50/90">
               <button
                 type="button"
                 onClick={() => setDrawerTab('log')}
-                className={`flex-1 py-1.5 font-bold ${
-                  drawerTab === 'log' ? 'bg-slate-800 text-amber-400' : 'text-slate-400'
+                className={`flex-1 py-1.5 font-display text-xs font-black ${
+                  drawerTab === 'log'
+                    ? 'border-b-2 border-emerald-500 bg-white text-emerald-700'
+                    : 'text-slate-500'
                 }`}
               >
                 {en.hud.logTab}
@@ -301,8 +346,10 @@ export function GameHud() {
               <button
                 type="button"
                 onClick={() => setDrawerTab('chat')}
-                className={`flex-1 py-1.5 font-bold ${
-                  drawerTab === 'chat' ? 'bg-slate-800 text-sky-400' : 'text-slate-400'
+                className={`flex-1 py-1.5 font-display text-xs font-black ${
+                  drawerTab === 'chat'
+                    ? 'border-b-2 border-sky-500 bg-white text-sky-700'
+                    : 'text-slate-500'
                 }`}
               >
                 {en.hud.chatTab}
@@ -312,13 +359,13 @@ export function GameHud() {
             {drawerTab === 'log' ? (
               <div
                 aria-live="polite"
-                className="flex-1 space-y-1 overflow-y-auto p-2 text-[11px] text-slate-300"
+                className="flex-1 space-y-1 overflow-y-auto p-2 text-[11px] font-semibold text-slate-700"
               >
                 {gameLog.length === 0 ? (
-                  <div className="text-slate-500">Match started.</div>
+                  <div className="text-slate-400">Match started.</div>
                 ) : (
                   [...gameLog].reverse().map((entry) => (
-                    <div key={entry.id} className="border-b border-slate-800/60 pb-1">
+                    <div key={entry.id} className="border-b border-slate-100 pb-1">
                       {entry.text}
                     </div>
                   ))
@@ -326,10 +373,10 @@ export function GameHud() {
               </div>
             ) : (
               <div className="flex flex-1 flex-col overflow-hidden">
-                <div className="flex-1 space-y-1 overflow-y-auto p-2 text-[11px]">
+                <div className="flex-1 space-y-1 overflow-y-auto p-2 text-[11px] font-semibold text-slate-700">
                   {chatMessages.map((m) => (
                     <div key={m.id}>
-                      <strong className="text-sky-300">{m.from}: </strong>
+                      <strong className="text-sky-600">{m.from}: </strong>
                       <span>{m.text}</span>
                     </div>
                   ))}
@@ -341,7 +388,7 @@ export function GameHud() {
                     sendChat(chatInput);
                     setChatInput('');
                   }}
-                  className="flex border-t border-slate-800 p-1.5"
+                  className="flex border-t border-slate-200/80 p-1"
                 >
                   <input
                     type="text"
@@ -349,11 +396,11 @@ export function GameHud() {
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder={en.hud.chatPlaceholder}
-                    className="flex-1 rounded-l-lg bg-slate-950 px-2 py-1 text-xs outline-none"
+                    className="flex-1 rounded-l-lg bg-slate-100 px-2 py-1 text-xs font-semibold outline-none"
                   />
                   <button
                     type="submit"
-                    className="rounded-r-lg bg-sky-500 px-2.5 py-1 font-bold text-slate-950"
+                    className="rounded-r-lg bg-sky-500 px-2.5 py-1 font-extrabold text-white"
                   >
                     {en.hud.sendChat}
                   </button>
@@ -364,19 +411,17 @@ export function GameHud() {
         )}
       </div>
 
-      {/* Action Bar: bottom bar on desktop, right thumb column on compact mobile landscape */}
+      {/* Minimal Floating Action Buttons — no heavy background bar blocking the bottom corner! */}
       <div
         className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 ${
-          isMobile
-            ? 'fixed right-2 bottom-2 flex-col items-end'
-            : 'mx-auto rounded-2xl border border-slate-700/70 bg-slate-900/90 px-3 py-2 shadow-2xl backdrop-blur-md'
+          isMobile ? 'fixed right-2 bottom-2 flex-col items-end' : 'mx-auto pb-0.5'
         }`}
       >
         {canPayFine && (
           <button
             type="button"
             onClick={() => sendAction({ type: 'PAY_JAIL_FINE' })}
-            className="min-h-[48px] rounded-xl bg-amber-600 px-4 py-2 text-xs font-black text-white shadow hover:bg-amber-500 active:scale-95"
+            className="btn-3d min-h-[44px] rounded-full border-b-4 border-amber-700 bg-gradient-to-b from-amber-400 to-amber-500 px-4 py-1.5 font-display text-xs font-black text-amber-950 shadow-lg"
           >
             {en.hud.payFine}
           </button>
@@ -386,9 +431,10 @@ export function GameHud() {
           <button
             type="button"
             onClick={() => sendAction({ type: 'USE_JAIL_CARD' })}
-            className="min-h-[48px] rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow hover:bg-emerald-500 active:scale-95"
+            className="btn-3d inline-flex min-h-[44px] items-center gap-1 rounded-full border-b-4 border-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-500 px-4 py-1.5 font-display text-xs font-black text-white shadow-lg"
           >
-            🎫 {en.hud.useCard}
+            <TicketIcon className="h-3.5 w-3.5" />
+            {en.hud.useCard}
           </button>
         )}
 
@@ -397,17 +443,23 @@ export function GameHud() {
           disabled={!canRoll}
           title={canRoll ? 'Spacebar' : en.errors.NOT_YOUR_TURN}
           onClick={() => sendAction({ type: 'ROLL_DICE' })}
-          className="min-h-[48px] rounded-xl bg-amber-500 px-5 py-2 text-sm font-black text-slate-950 shadow-lg hover:bg-amber-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+          className={`btn-3d inline-flex min-h-[48px] items-center gap-1.5 rounded-full border-b-4 px-5 py-2 font-display text-sm font-black tracking-wide shadow-lg disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-white/80 disabled:bg-none disabled:text-slate-400 disabled:shadow-sm ${
+            canRoll
+              ? 'border-emerald-700 bg-gradient-to-b from-lime-400 via-emerald-500 to-emerald-600 text-white shadow-emerald-600/35 ring-3 ring-white/80'
+              : 'border-slate-300 bg-white/80 text-slate-400'
+          }`}
         >
-          🎲 {en.hud.roll}
+          <DiceIcon className="h-5 w-5" />
+          {en.hud.roll}
         </button>
 
         {buyAction && buyAction.type === 'BUY' && (
           <button
             type="button"
             onClick={() => sendAction({ type: 'BUY' })}
-            className="min-h-[48px] rounded-xl bg-emerald-500 px-5 py-2 text-sm font-black text-slate-950 shadow-lg hover:bg-emerald-400 active:scale-95"
+            className="btn-3d inline-flex min-h-[48px] items-center gap-1 rounded-full border-b-4 border-amber-700 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 px-5 py-2 font-display text-sm font-black text-amber-950 shadow-lg ring-3 ring-white/80"
           >
+            <CoinIcon className="h-4 w-4" />
             {en.hud.buy} (${buyAction.price})
           </button>
         )}
@@ -416,9 +468,10 @@ export function GameHud() {
           <button
             type="button"
             onClick={() => sendAction({ type: 'DECLINE' })}
-            className="min-h-[48px] rounded-xl bg-orange-500 px-4 py-2 text-sm font-black text-slate-950 shadow hover:bg-orange-400 active:scale-95"
+            className="btn-3d inline-flex min-h-[44px] items-center gap-1 rounded-full border-b-4 border-orange-700 bg-gradient-to-b from-orange-400 to-orange-500 px-4 py-1.5 font-display text-xs font-black text-white shadow-lg"
           >
-            {publicState.config.auctionsEnabled ? `🔨 ${en.hud.decline}` : en.hud.declineNoAuction}
+            {publicState.config.auctionsEnabled && <GavelIcon className="h-3.5 w-3.5" />}
+            {publicState.config.auctionsEnabled ? en.hud.decline : en.hud.declineNoAuction}
           </button>
         )}
 
@@ -427,9 +480,10 @@ export function GameHud() {
           disabled={!canManage}
           title={canManage ? en.hud.build : en.errors.INVALID_PHASE}
           onClick={() => setActiveModal('build')}
-          className="min-h-[48px] rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
+          className="btn-3d inline-flex min-h-[40px] items-center gap-1 rounded-full border-b-3 border-slate-300 bg-white/92 px-3.5 py-1.5 text-xs font-extrabold text-slate-700 shadow-md hover:bg-emerald-50 disabled:opacity-45"
         >
-          🏗️ {en.hud.build}
+          <HouseIcon className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">{en.hud.build}</span>
         </button>
 
         <button
@@ -437,13 +491,14 @@ export function GameHud() {
           disabled={!canTrade && !hasIncomingTrade}
           title={canTrade ? en.hud.trade : en.errors.TRADE_NOT_ALLOWED}
           onClick={() => setActiveModal('trade')}
-          className={`min-h-[48px] rounded-xl px-4 py-2 text-xs font-bold ${
+          className={`btn-3d inline-flex min-h-[40px] items-center gap-1 rounded-full border-b-3 px-3.5 py-1.5 text-xs font-extrabold shadow-md ${
             hasIncomingTrade
-              ? 'animate-pulse bg-emerald-600 text-white'
-              : 'bg-slate-800 text-slate-100 hover:bg-slate-700 disabled:opacity-40'
+              ? 'animate-pulse border-emerald-700 bg-emerald-500 text-white'
+              : 'border-slate-300 bg-white/92 text-slate-700 hover:bg-sky-50 disabled:opacity-45'
           }`}
         >
-          🤝 {en.hud.trade}
+          <TradeIcon className="h-3.5 w-3.5 text-sky-600" />
+          <span className="hidden sm:inline">{en.hud.trade}</span>
           {hasIncomingTrade ? ' (!)' : ''}
         </button>
 
@@ -451,9 +506,9 @@ export function GameHud() {
           <button
             type="button"
             onClick={() => setActiveModal('debt')}
-            className="min-h-[48px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-black text-white shadow hover:bg-rose-500"
+            className="btn-3d min-h-[44px] rounded-full border-b-4 border-rose-800 bg-rose-600 px-4 py-1.5 font-display text-xs font-black text-white shadow-lg"
           >
-            ⚠️ Resolve Debt
+            Resolve Debt
           </button>
         )}
 
@@ -462,19 +517,18 @@ export function GameHud() {
           disabled={!canEndTurn}
           title={canEndTurn ? 'Enter' : en.errors.INVALID_PHASE}
           onClick={() => sendAction({ type: 'END_TURN' })}
-          className="min-h-[48px] rounded-xl bg-sky-500 px-5 py-2 text-sm font-black text-slate-950 shadow-lg hover:bg-sky-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+          className={`btn-3d min-h-[46px] rounded-full border-b-4 px-5 py-2 font-display text-sm font-black shadow-lg disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-white/80 disabled:bg-none disabled:text-slate-400 disabled:shadow-sm ${
+            canEndTurn
+              ? 'border-sky-700 bg-gradient-to-b from-sky-400 to-sky-600 text-white ring-3 ring-white/80'
+              : 'border-slate-300 bg-white/80 text-slate-400'
+          }`}
         >
           {en.hud.endTurn}
         </button>
-
-        {activeAnim && (
-          <span className="hidden text-[11px] font-semibold text-amber-300 md:inline">
-            Playing...
-          </span>
-        )}
       </div>
 
       <Modals />
+      <AnnouncementModal />
     </div>
   );
 }

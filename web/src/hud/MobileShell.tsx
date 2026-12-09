@@ -54,7 +54,6 @@ export function MobileShell({ children }: { children: ReactNode }) {
     };
   }, [setViewportFlags]);
 
-  // Keep screen awake during active game via Screen Wake Lock API where supported
   useEffect(() => {
     if (screen !== 'game') return;
     let sentinel: { release: () => Promise<void> } | null = null;
@@ -78,10 +77,12 @@ export function MobileShell({ children }: { children: ReactNode }) {
 
   if (!webglSupported) {
     return (
-      <div className="flex h-dvh w-dvw items-center justify-center bg-slate-950 p-6 text-center text-slate-100">
-        <div className="max-w-md rounded-2xl border border-rose-500/40 bg-slate-900 p-6 shadow-2xl">
-          <h1 className="text-2xl font-black text-amber-400">{en.webglUnsupported.title}</h1>
-          <p className="mt-3 text-sm text-slate-300">{en.webglUnsupported.body}</p>
+      <div className="flex h-dvh w-dvw items-center justify-center bg-sky-400 p-6 text-center text-slate-800">
+        <div className="toy-panel max-w-md rounded-3xl p-6">
+          <h1 className="font-display text-2xl font-black text-rose-600">
+            {en.webglUnsupported.title}
+          </h1>
+          <p className="mt-3 text-sm font-bold text-slate-600">{en.webglUnsupported.body}</p>
         </div>
       </div>
     );
@@ -110,9 +111,9 @@ export function MobileShell({ children }: { children: ReactNode }) {
       {children}
 
       {showRotateHint && (
-        <div className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-400/50 bg-slate-900/95 px-4 py-1.5 text-xs font-bold text-amber-300 shadow-xl">
-          <span>📱 {en.mobile.turnPhone}</span>
-          <button type="button" onClick={dismissRotateHint} className="text-slate-400">
+        <div className="toy-pill fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-extrabold text-amber-800">
+          <span>{en.mobile.turnPhone}</span>
+          <button type="button" onClick={dismissRotateHint} className="font-black text-slate-400">
             ✕
           </button>
         </div>
@@ -122,14 +123,14 @@ export function MobileShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => void requestLandscapeLock()}
-          className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 rounded-full border border-slate-600 bg-slate-900/90 px-3 py-1 text-[11px] font-bold text-sky-300 shadow"
+          className="toy-pill fixed bottom-3 left-1/2 z-40 -translate-x-1/2 rounded-full px-3.5 py-1 text-[11px] font-extrabold text-sky-700"
         >
-          ⛶ {en.mobile.tapFullscreen}
+          {en.mobile.tapFullscreen}
         </button>
       )}
 
       {showIosA2hs && screen === 'home' && (
-        <div className="fixed bottom-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-sky-500/40 bg-slate-900/95 px-3 py-2 text-[11px] text-sky-200 shadow-xl">
+        <div className="toy-pill fixed bottom-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-2xl px-3.5 py-2 text-[11px] font-bold text-sky-800">
           <span>{en.mobile.addToHome}</span>
           <button
             type="button"
@@ -137,7 +138,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
               localStorage.setItem('pass-go-a2hs-dismissed', '1');
               setShowIosA2hs(false);
             }}
-            className="font-bold text-slate-400"
+            className="font-black text-slate-400"
           >
             ✕
           </button>
